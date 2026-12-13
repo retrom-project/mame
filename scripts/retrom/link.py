@@ -81,10 +81,9 @@ def link_all(root, build, output, project, projects, families, env):
     static_bridge = build / "bridge-static.o"
     run([*cpp, "-c", root / "scripts/retrom/bridge.cpp", "-o", bridge])
     run([*cpp, "-DRETROM_POC_STATIC", "-c", root / "scripts/retrom/bridge.cpp", "-o", static_bridge])
-    common, specific = partition(project, projects, env)
     # GENie's header selector misses a few transitive device dependencies in
-    # the broad legacy Arcade source set. Keep their implementations in the
-    # shared runtime so every family that imports one resolves the same symbol.
+    # the broad legacy Arcade source set. Compile them into the partitionable
+    # device pool so symbol reachability places each one cleanly.
     supplemental_sources = [
         "src/devices/machine/40105.cpp", "src/devices/machine/6525tpi.cpp",
         "src/devices/machine/ds1302.cpp", "src/devices/machine/ds75160a.cpp",
@@ -101,10 +100,13 @@ def link_all(root, build, output, project, projects, families, env):
         extra = ["-O2"] if source.startswith(("src/devices/cpu/", "src/devices/sound/")) else []
         run([*cpp, *extra, "-c", root / source, "-o", obj])
         supplemental.append(obj)
-    common_archives = archive(build / "common-devices.a", [*common, *supplemental], env)
-    common_archives += [p for p in main["LIBDEPS"] if p.name not in
-                        ("libmame_poc_all.a", "liboptional.a", "libformats.a", "libdasm.a",
-                         "liblua.a", "liblualibs.a", "liblinenoise.a", "libsqlite3.a")]
+    base_archives = [p for p in main["LIBDEPS"] if p.name not in
+                     ("libmame_poc_all.a", "liboptional.a", "libformats.a", "libdasm.a",
+                      "liblua.a", "liblualibs.a", "liblinenoise.a", "libsqlite3.a")]
+    common, specific = partition(project, projects, env,
+                                 core_inputs=[bridge, *objects, *base_archives],
+                                 supplemental=supplemental)
+    common_archives = archive(build / "common-devices.a", common, env) + base_archives
     common_defined = collect_defined_symbols([bridge, *objects, *common_archives])
     common_dasm_stub = build_disassembler_stub(build / "common-dasm-stubs.o", [bridge, *objects, *common_archives], env)
     common_stub_inputs = [common_dasm_stub] if common_dasm_stub else []

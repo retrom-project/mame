@@ -34,12 +34,19 @@ Current machine names from runtime issue #130 against the actual build selection
 
 The build compiles one union object graph with Emscripten 3.1.74, PIC, native
 WASM exceptions, `-Os` for cold MAME objects, and `-O2` for hot CPU and sound
-execution cores (`src/devices/cpu/` and `src/devices/sound/`). A common `MAIN_MODULE=2` owns the libretro frontend,
-MAME framework and shared devices. Each `SIDE_MODULE=2` owns its driver objects,
-private devices and a versioned driver descriptor. MAME's generated device,
-format and disassembler selections determine ownership; shared objects are
-removed from the common set when their dependencies require private objects.
-The resulting partition is included in `object-partition.json`.
+execution cores (`src/devices/cpu/` and `src/devices/sound/`). Under
+`RETROM_DYLINK_POC=1`, unused headless subsystems (Lua/`sol2`, SQLite3, internal
+OSD UI menus/cheats, HTTP/Asio server, interactive debugger, and `libdasm.a`
+disassemblers via hidden module-local WASM stubs) are stripped while preserving
+headless CLI boot, `info_xml_creator` (`retrom_mame_listxml`), and all machine
+drivers. A common `MAIN_MODULE=2` owns the libretro frontend, MAME framework and
+heavily shared devices (symbol-reachable by at least 6 families in full builds,
+excluding `formats`). Each `SIDE_MODULE=2` owns its driver objects, private
+devices/formats and a versioned driver descriptor. `build_graph.py` computes
+exact strong-first symbol reachability from each family's driver objects, prunes
+unreachable objects, and removes shared objects from the common set when their
+dependencies require private objects. The resulting partition is included in
+`object-partition.json`.
 
 The common module retains the symbols actually imported by the linked side
 modules. Set `RETROM_MAME_STATIC_COMPARISON=1` when repeating the original
