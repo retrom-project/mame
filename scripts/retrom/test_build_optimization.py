@@ -35,6 +35,12 @@ class BuildOptimizationTests(unittest.TestCase):
         self.assertLessEqual(initial_memory, 32 * 1024 * 1024)
         self.assertEqual(initial_memory % 65536, 0)
 
+    def test_headless_ui_initialize_applies_throttle_option(self):
+        mame_cpp = (ROOT / "src/frontend/mame/mame.cpp").read_text()
+        match = re.search(r"void mame_machine_manager::ui_initialize\([^)]*\)\s*\{(.*?)\n\}", mame_cpp, re.S)
+        self.assertIsNotNone(match)
+        self.assertIn("machine.video().set_throttled(machine.options().throttle());", match.group(1))
+
 
 if __name__ == "__main__":
     unittest.main()

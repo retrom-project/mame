@@ -477,7 +477,10 @@ ui_manager* mame_machine_manager::create_ui(running_machine& machine)
 
 void mame_machine_manager::ui_initialize(running_machine& machine)
 {
-#ifndef RETROM_DYLINK_POC
+#ifdef RETROM_DYLINK_POC
+	// video_manager defaults to throttled=true and relies on UI init to apply -nothrottle.
+	machine.video().set_throttled(machine.options().throttle());
+#else
 	m_ui->initialize(machine);
 
 	// display the startup screens
