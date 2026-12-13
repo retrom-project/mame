@@ -78,8 +78,10 @@ def main():
                 for name, family in families.items()}
     union = sorted({source for family in families.values() for source in family["sources"]})
     project = generate("poc_all", union, env)
-    # The final link is owned by link.py; upstream's executable link stays unused.
-    libraries = sorted(path.stem for path in project.glob("*.make") if path.stem != "poc_all")
+    # The final link is owned by link.py; upstream's executable link and unused
+    # headless-stripped libraries stay unbuilt.
+    skip_libraries = {"poc_all", "dasm", "lua", "lualibs", "linenoise", "sqlite3"}
+    libraries = sorted(path.stem for path in project.glob("*.make") if path.stem not in skip_libraries)
     run(["make", "-C", project, "config=libretro", "-j" + os.environ.get("RETROM_BUILD_JOBS", "12"),
          *libraries], env=env)
     from link import link_all

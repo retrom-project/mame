@@ -42,13 +42,17 @@ public:
 	static mame_machine_manager *instance();
 	~mame_machine_manager();
 
+#ifndef RETROM_DYLINK_POC
 	plugin_options &plugins() const { return *m_plugins; }
 	lua_engine *lua() { return m_lua.get(); }
+#endif
 
 	virtual void update_machine() override;
 
+#ifndef RETROM_DYLINK_POC
 	void reset();
 	TIMER_CALLBACK_MEMBER(autoboot_callback);
+#endif
 
 	virtual ui_manager* create_ui(running_machine& machine) override;
 
@@ -66,10 +70,12 @@ public:
 	int execute();
 	void start_luaengine();
 	void schedule_new_driver(const game_driver &driver);
+#ifndef RETROM_DYLINK_POC
 	mame_ui_manager& ui() const { assert(m_ui != nullptr); return *m_ui; }
 	cheat_manager &cheat() const { assert(m_cheat != nullptr); return *m_cheat; }
 	inifile_manager &inifile() const { assert(m_inifile != nullptr); return *m_inifile; }
 	favorite_manager &favorite() const { assert(m_favorite != nullptr); return *m_favorite; }
+#endif
 
 #if defined(__LIBRETRO__)
 	void mmchange();
@@ -83,18 +89,24 @@ private:
 	mame_machine_manager &operator=(mame_machine_manager const &) = delete;
 	mame_machine_manager &operator=(mame_machine_manager &&) = delete;
 
+#ifndef RETROM_DYLINK_POC
 	std::unique_ptr<plugin_options>    m_plugins;           // pointer to plugin options
 	std::unique_ptr<lua_engine>        m_lua;
+#endif
 
 	const game_driver *     m_new_driver_pending;           // pointer to the next pending driver
 	bool                    m_firstrun;
 
+#ifdef RETROM_DYLINK_POC
+	std::unique_ptr<ui_manager>        m_ui;                // headless UI stub
+#else
 	emu_timer *                        m_autoboot_timer;    // auto-boot timer
 	std::unique_ptr<sol::load_result>  m_autoboot_script;   // auto-boot script
 	std::unique_ptr<mame_ui_manager>   m_ui;                // internal data from ui.cpp
 	std::unique_ptr<cheat_manager>     m_cheat;             // internal data from cheat.cpp
 	std::unique_ptr<inifile_manager>   m_inifile;           // internal data from inifile.c for INIs
 	std::unique_ptr<favorite_manager>  m_favorite;          // internal data from inifile.c for favorites
+#endif
 
 	static mame_machine_manager *s_manager;
 };

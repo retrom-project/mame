@@ -292,7 +292,7 @@ end
 		"formats",
 	}
 --end
-if #disasm_files > 0 then
+if #disasm_files > 0 and os.getenv("RETROM_DYLINK_POC") ~= "1" then
 	links {
 		"dasm",
 	}
@@ -316,7 +316,7 @@ if CPU_INCLUDE_DRC_NATIVE then
 		"asmjit",
 	}
 end
-if (STANDALONE~=true) then
+if (STANDALONE~=true) and os.getenv("RETROM_DYLINK_POC") ~= "1" then
 	links {
 		ext_lib("lua"),
 		"lualibs",
@@ -329,7 +329,7 @@ end
 		ext_lib("flac"),
 		ext_lib("utf8proc"),
 	}
-if (STANDALONE~=true) then
+if (STANDALONE~=true) and os.getenv("RETROM_DYLINK_POC") ~= "1" then
 	links {
 		ext_lib("sqlite3"),
 	}

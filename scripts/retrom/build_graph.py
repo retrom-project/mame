@@ -23,12 +23,12 @@ def make_values(project, name, env):
 def partition(project, projects, env):
     selected = {}
     for name, directory in projects.items():
-        objects = [p for library in ("optional", "formats", "dasm")
+        objects = [p for library in ("optional", "formats")
                    for p in make_values(directory, library, env)["OBJECTS"]]
         selected[name] = {str(path).replace("mame_poc_" + name, "mame_poc_all") for path in objects}
     occurrences = Counter(path for paths in selected.values() for path in paths)
     common = {path for path, count in occurrences.items() if count > 1}
-    all_objects = {str(path) for library in ("optional", "formats", "dasm")
+    all_objects = {str(path) for library in ("optional", "formats")
                    for path in make_values(project, library, env)["OBJECTS"]}
     missing = set(occurrences) - all_objects
     if missing:

@@ -11,16 +11,22 @@
 #include "emu.h"
 #include "clifront.h"
 
+#ifndef RETROM_DYLINK_POC
 #include "ui/moptions.h"
+#endif
 
 #include "audit.h"
 #include "infoxml.h"
 #include "language.h"
+#ifndef RETROM_DYLINK_POC
 #include "luaengine.h"
+#endif
 #include "mame.h"
 #include "mameopts.h"
+#ifndef RETROM_DYLINK_POC
 #include "media_ident.h"
 #include "pluginopts.h"
+#endif
 
 #include "emuopts.h"
 #include "fileio.h"
@@ -1581,6 +1587,9 @@ void cli_frontend::version(const std::vector<std::string> &args)
 
 void cli_frontend::romident(const std::vector<std::string> &args)
 {
+#ifdef RETROM_DYLINK_POC
+	throw emu_fatalerror(EMU_ERR_INVALID_CONFIG, "romident disabled in headless Retrom build\n");
+#else
 	const char *filename = args[0].c_str();
 
 	// create our own copy of options for the purposes of ROM identification
@@ -1605,6 +1614,7 @@ void cli_frontend::romident(const std::vector<std::string> &args)
 		throw emu_fatalerror(EMU_ERR_IDENT_PARTIAL, "Out of %d files, %d matched, %d did not match.\n", ident.total(), ident.matches(), ident.total() - ident.matches());
 	else
 		throw emu_fatalerror(EMU_ERR_IDENT_NONE, "No roms matched.\n");
+#endif
 }
 
 
@@ -1803,6 +1813,7 @@ void cli_frontend::execute_commands(std::string_view exename)
 
 		file.puts(m_options.output_ini());
 
+#ifndef RETROM_DYLINK_POC
 		// ui.ini
 		ui_options ui_opts;
 		emu_file file_ui(OPEN_FLAG_WRITE | OPEN_FLAG_CREATE | OPEN_FLAG_CREATE_PATHS);
@@ -1831,6 +1842,7 @@ void cli_frontend::execute_commands(std::string_view exename)
 		}
 		else
 			osd_printf_error("Skipped plugin.ini, could not find any plugins\n");
+#endif
 
 		return;
 	}

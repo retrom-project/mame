@@ -55,6 +55,9 @@ device_disasm_interface::device_disasm_interface(const machine_config &mconfig, 
 
 util::disasm_interface &device_disasm_interface::get_disassembler()
 {
+#ifdef RETROM_DYLINK_POC
+	fatalerror("Disassembler disabled in headless Retrom build\n");
+#else
 	if (!m_disasm) {
 		if (m_dasm_override.isnull())
 			m_disasm = create_disassembler();
@@ -62,6 +65,7 @@ util::disasm_interface &device_disasm_interface::get_disassembler()
 			m_disasm.reset(new device_disasm_indirect(create_disassembler(), m_dasm_override));
 	}
 	return *m_disasm;
+#endif
 }
 
 void device_disasm_interface::interface_pre_start()
