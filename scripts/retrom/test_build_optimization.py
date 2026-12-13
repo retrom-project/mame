@@ -41,6 +41,28 @@ class BuildOptimizationTests(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertIn("machine.video().set_throttled(machine.options().throttle());", match.group(1))
 
+    def test_neogeo_uses_classic_retropad_layout_in_retrom_build(self):
+        input_retro = (ROOT / "src/osd/modules/input/input_retro.cpp").read_text()
+        # Default classic layout [B, A, Y, X, L, R] matches FBNeo RETROPAD_CLASSIC.
+        self.assertIn(
+            "   button_mapping[0] = RETROPAD_B;\n"
+            "   button_mapping[1] = RETROPAD_A;\n"
+            "   button_mapping[2] = RETROPAD_Y;\n"
+            "   button_mapping[3] = RETROPAD_X;\n"
+            "   button_mapping[4] = RETROPAD_L;\n"
+            "   button_mapping[5] = RETROPAD_R;",
+            input_retro,
+        )
+        # NeoGeo Mini override must be disabled under RETROM_DYLINK_POC so neogeo/neopcb
+        # fall through to the classic layout while preserving Capcom 6-button fighters.
+        match = re.search(
+            r"#ifndef RETROM_DYLINK_POC\s*\n\s*else if \(\s*core_filename_extract_base\(machine\.system\(\)\.type\.source\(\), true\) == \"neogeo\" \|\|\s*core_filename_extract_base\(machine\.system\(\)\.type\.source\(\), true\) == \"neopcb\"\s*\)\s*\{.*?\}\s*\n#endif",
+            input_retro,
+            re.S,
+        )
+        self.assertIsNotNone(match, "neogeo/neopcb NeoGeo Mini override must be guarded by #ifndef RETROM_DYLINK_POC")
+        self.assertIn("/* 6-button fighting games (Mainly Capcom", input_retro)
+
 
 if __name__ == "__main__":
     unittest.main()
