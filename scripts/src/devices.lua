@@ -60,6 +60,17 @@ end
 
 	pchsource(MAME_DIR .. "src/devices/machine/timer.cpp")
 
+if os.getenv("RETROM_DYLINK_POC") == "1" then
+	configuration { "asmjs" }
+		makesettings {
+			"$(OBJDIR)/src/devices/cpu/%%.o: ALL_CFLAGS += -O2",
+			"$(OBJDIR)/src/devices/cpu/%%.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/devices/sound/%%.o: ALL_CFLAGS += -O2",
+			"$(OBJDIR)/src/devices/sound/%%.o: ALL_CXXFLAGS += -O2",
+		}
+	configuration { }
+end
+
 if #disasm_files > 0 then
 	project ("dasm")
 	uuid ("f2d28b0a-6da5-4f78-b629-d834aa00429d")

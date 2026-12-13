@@ -72,6 +72,8 @@ int renderer_retro::draw(const int update)
 	int height = nd.height();
 
 	m_bmdata = (uint8_t *)retro_get_fb_ptr();
+	if (!m_bmdata || width <= 0 || height <= 0)
+		return 0;
 
 	//FIXME retro handle 16/32 bits
 

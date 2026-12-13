@@ -97,7 +97,8 @@ def link_all(root, build, output, project, projects, families, env):
     supplemental = []
     for source in (supplemental_sources if env.get("RETROM_MAME_ARCADE_PILOT") != "1" else []):
         obj = build / ("supplemental-" + source.replace("/", "-").replace(".cpp", ".o"))
-        run([*cpp, "-c", root / source, "-o", obj])
+        extra = ["-O2"] if source.startswith(("src/devices/cpu/", "src/devices/sound/")) else []
+        run([*cpp, *extra, "-c", root / source, "-o", obj])
         supplemental.append(obj)
     common_archives = archive(build / "common-devices.a", [*common, *supplemental], env)
     common_archives += [p for p in main["LIBDEPS"] if p.name not in
@@ -147,8 +148,8 @@ def link_all(root, build, output, project, projects, families, env):
     retain = build / "retain.rsp"
     retain.write_text("\n".join("-Wl,--export-if-defined=" + symbol for symbol in required) + "\n")
     flags = ["--no-entry", "-sMODULARIZE=1", "-sEXPORT_ES6=1", "-sEXPORT_NAME=createMame", "-sENVIRONMENT=web,node,worker",
-             "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=67108864", "-sSTACK_SIZE=5242880",
-             "-sFORCE_FILESYSTEM=1", "-sASSERTIONS=1", "-sEXPORTED_FUNCTIONS=" + json.dumps(["_" + x for x in EXPORTS]),
+             "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=25165824", "-sSTACK_SIZE=5242880",
+             "-sFORCE_FILESYSTEM=1", "-sASSERTIONS=0", "-sEXPORTED_FUNCTIONS=" + json.dumps(["_" + x for x in EXPORTS]),
              '-sEXPORTED_RUNTIME_METHODS=["FS","ccall","UTF8ToString"]']
     run([*linker, *flags, "-sMAIN_MODULE=2", "-sEXPORTED_RUNTIME_METHODS=[FS,ccall,UTF8ToString,loadDynamicLibrary]",
          "@" + str(retain), bridge, *objects, *common_archives, "-o", output / "mame-common.mjs"])
