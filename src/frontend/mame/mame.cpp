@@ -11,18 +11,23 @@
 #include "emu.h"
 #include "mame.h"
 
+#ifdef RETROM_DYLINK_POC
+#include "ui/uimain.h"
+#else
 #include "ui/inifile.h"
 #include "ui/selgame.h"
 #include "ui/simpleselgame.h"
 #include "ui/ui.h"
 
 #include "cheat.h"
+#include "luaengine.h"
+#include "pluginopts.h"
+#endif
+
 #include "clifront.h"
 #include "emuopts.h"
 #include "fileio.h"
-#include "luaengine.h"
 #include "mameopts.h"
-#include "pluginopts.h"
 #include "rendlay.h"
 #include "validity.h"
 
@@ -138,11 +143,15 @@ mame_machine_manager* mame_machine_manager::instance()
 
 mame_machine_manager::mame_machine_manager(emu_options &options,osd_interface &osd) :
 	machine_manager(options, osd),
+#ifndef RETROM_DYLINK_POC
 	m_plugins(std::make_unique<plugin_options>()),
 	m_lua(std::make_unique<lua_engine>()),
+#endif
 	m_new_driver_pending(nullptr),
-	m_firstrun(true),
-	m_autoboot_timer(nullptr)
+	m_firstrun(true)
+#ifndef RETROM_DYLINK_POC
+	, m_autoboot_timer(nullptr)
+#endif
 {
 }
 
@@ -153,8 +162,10 @@ mame_machine_manager::mame_machine_manager(emu_options &options,osd_interface &o
 
 mame_machine_manager::~mame_machine_manager()
 {
+#ifndef RETROM_DYLINK_POC
 	m_autoboot_script.reset();
 	m_lua.reset();
+#endif
 	s_manager = nullptr;
 }
 
@@ -184,11 +195,14 @@ void mame_machine_manager::schedule_new_driver(const game_driver &driver)
 
 void mame_machine_manager::update_machine()
 {
+#ifndef RETROM_DYLINK_POC
 	m_lua->set_machine(m_machine);
 	m_lua->attach_notifiers();
+#endif
 }
 
 
+#ifndef RETROM_DYLINK_POC
 //-------------------------------------------------
 //  split
 //-------------------------------------------------
@@ -207,6 +221,7 @@ static std::vector<std::string> split(const std::string &text, char sep)
 	if (temp != "") tokens.push_back(temp);
 	return tokens;
 }
+#endif
 
 
 //-------------------------------------------------
@@ -215,6 +230,9 @@ static std::vector<std::string> split(const std::string &text, char sep)
 
 void mame_machine_manager::start_luaengine()
 {
+#ifdef RETROM_DYLINK_POC
+	return;
+#else
 	if (options().plugins())
 	{
 		// scan all plugin directories
@@ -304,6 +322,7 @@ void mame_machine_manager::start_luaengine()
 			}
 		}
 	}
+#endif
 }
 
 
@@ -406,6 +425,7 @@ int mame_machine_manager::execute()
 	return error;
 }
 
+#ifndef RETROM_DYLINK_POC
 TIMER_CALLBACK_MEMBER(mame_machine_manager::autoboot_callback)
 {
 	if (*options().autoboot_script())
@@ -438,32 +458,46 @@ void mame_machine_manager::reset()
 	// setup autoboot if needed
 	m_autoboot_timer->adjust(attotime(options().autoboot_delay(), 0), 0);
 }
+#endif
 
 ui_manager* mame_machine_manager::create_ui(running_machine& machine)
 {
+#ifdef RETROM_DYLINK_POC
+	m_ui = std::make_unique<ui_manager>(machine);
+	return m_ui.get();
+#else
 	m_ui = std::make_unique<mame_ui_manager>(machine);
 	m_ui->init();
 
 	machine.add_notifier(MACHINE_NOTIFY_RESET, machine_notify_delegate(&mame_machine_manager::reset, this));
 
 	return m_ui.get();
+#endif
 }
 
 void mame_machine_manager::ui_initialize(running_machine& machine)
 {
+#ifdef RETROM_DYLINK_POC
+	// video_manager defaults to throttled=true and relies on UI init to apply -nothrottle.
+	machine.video().set_throttled(machine.options().throttle());
+#else
 	m_ui->initialize(machine);
 
 	// display the startup screens
 	m_ui->display_startup_screens(m_firstrun);
+#endif
 }
 
 void mame_machine_manager::before_load_settings(running_machine& machine)
 {
+#ifndef RETROM_DYLINK_POC
 	m_lua->on_machine_before_load_settings();
+#endif
 }
 
 void mame_machine_manager::create_custom(running_machine &machine)
 {
+#ifndef RETROM_DYLINK_POC
 	// start the inifile manager
 	m_inifile = std::make_unique<inifile_manager>(m_ui->options());
 
@@ -491,12 +525,15 @@ void mame_machine_manager::create_custom(running_machine &machine)
 		sol::protected_function func = *m_autoboot_script;
 		sol::set_environment(lua()->make_environment(), func);
 	}
+#endif
 }
 
 void mame_machine_manager::load_cheatfiles(running_machine& machine)
 {
+#ifndef RETROM_DYLINK_POC
 	// set up the cheat engine
 	m_cheat = std::make_unique<cheat_manager>(machine);
+#endif
 }
 
 //-------------------------------------------------
@@ -516,9 +553,13 @@ std::vector<std::reference_wrapper<const std::string>> mame_machine_manager::mis
 		{
 			if (m_machine->options().image_option(image.instance_name()).value().empty())
 			{
+#ifdef RETROM_DYLINK_POC
+				results.push_back(std::reference_wrapper<const std::string>(image.instance_name()));
+#else
 				// this is a missing image; give LUA plugins a chance to handle it
 				if (!lua()->on_missing_mandatory_image(image.instance_name()))
 					results.push_back(std::reference_wrapper<const std::string>(image.instance_name()));
+#endif
 			}
 		}
 	}
@@ -530,6 +571,7 @@ const char * emulator_info::get_build_version() { return build_version; }
 
 void emulator_info::display_ui_chooser(running_machine& machine)
 {
+#ifndef RETROM_DYLINK_POC
 	// force the UI to show the game select screen
 	mame_ui_manager &mui = mame_machine_manager::instance()->ui();
 	render_target &target = machine.render().ui_target();
@@ -537,6 +579,7 @@ void emulator_info::display_ui_chooser(running_machine& machine)
 		ui::simple_menu_select_game::force_game_select(mui, target);
 	else
 		ui::menu_select_game::force_game_select(mui, target);
+#endif
 }
 
 int emulator_info::start_frontend(emu_options &options, osd_interface &osd, std::vector<std::string> &args)
@@ -553,26 +596,39 @@ int emulator_info::start_frontend(emu_options &options, osd_interface &osd, int 
 
 bool emulator_info::draw_user_interface(running_machine& machine)
 {
+#ifdef RETROM_DYLINK_POC
+	return false;
+#else
 	return mame_machine_manager::instance()->ui().update_and_render(machine.render().ui_target());
+#endif
 }
 
 void emulator_info::periodic_check()
 {
+#ifndef RETROM_DYLINK_POC
 	return mame_machine_manager::instance()->lua()->on_periodic();
+#endif
 }
 
 bool emulator_info::frame_hook()
 {
+#ifdef RETROM_DYLINK_POC
+	return false;
+#else
 	return mame_machine_manager::instance()->lua()->frame_hook();
+#endif
 }
 
 void emulator_info::sound_hook(const std::map<std::string, std::vector<std::pair<const float *, int>>> &sound)
 {
+#ifndef RETROM_DYLINK_POC
 	return mame_machine_manager::instance()->lua()->on_sound_update(sound);
+#endif
 }
 
 void emulator_info::layout_script_cb(layout_file &file, const char *script)
 {
+#ifndef RETROM_DYLINK_POC
 	// TODO: come up with a better way to pass multiple arguments to plugin
 	//mame_machine_manager::instance()->lua()->call_plugin_set("layout", std::make_tuple(&file, script->get_value()));
 	auto &lua(mame_machine_manager::instance()->lua()->sol());
@@ -586,6 +642,7 @@ void emulator_info::layout_script_cb(layout_file &file, const char *script)
 			osd_printf_error("[LUA ERROR] in call_plugin: %s\n", err.what());
 		}
 	}
+#endif
 }
 
 bool emulator_info::standalone() { return false; }

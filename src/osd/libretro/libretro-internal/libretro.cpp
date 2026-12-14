@@ -1,9 +1,11 @@
 #ifdef __GNUC__
 #include <unistd.h>
 #endif
+#include <algorithm>
 #include <stdint.h>
 #include <string.h>
 #include <stdarg.h>
+#include <vector>
 
 #include "osdepend.h"
 
@@ -60,12 +62,37 @@ const char *retro_content_directory;
 
 //FIXME: re-add way to handle 16/32 bit
 #ifdef M16B
-uint16_t videoBuffer[4096*3072];
+using video_pixel_t = uint16_t;
 #define LOG_PIXEL_BYTES 1
 #else
-unsigned int videoBuffer[4096*3072];
+using video_pixel_t = unsigned int;
 #define LOG_PIXEL_BYTES 2*1
 #endif
+
+static constexpr int MAX_VIDEO_BUFFER_DIM = 4096;
+static std::vector<video_pixel_t> videoBuffer;
+
+static video_pixel_t *ensure_video_buffer(int width, int height)
+{
+   if (width <= 0 || height <= 0 || width > MAX_VIDEO_BUFFER_DIM || height > MAX_VIDEO_BUFFER_DIM)
+      return nullptr;
+   const size_t pixels = static_cast<size_t>(width) * static_cast<size_t>(height);
+   if (videoBuffer.size() < pixels)
+      videoBuffer.resize(pixels, 0);
+   return videoBuffer.data();
+}
+
+static void reset_video_buffer(int width, int height)
+{
+   videoBuffer.clear();
+   if (ensure_video_buffer(width, height))
+      std::fill(videoBuffer.begin(), videoBuffer.end(), 0);
+}
+
+static void free_video_buffer()
+{
+   std::vector<video_pixel_t>().swap(videoBuffer);
+}
 
 /* FIXME: re-add way to handle OGL  */
 #if defined(HAVE_OPENGL) || defined(HAVE_OPENGLES)
@@ -862,7 +889,7 @@ void retro_init(void)
    static struct retro_keyboard_callback keyboard_callback = {retro_keyboard_event};
    environ_cb(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard_callback);
 
-   memset(videoBuffer, 0, sizeof(videoBuffer));
+   reset_video_buffer(fb_width, fb_height);
    init_output_audio_buffer(2048);
 
    retro_pause = 0;
@@ -879,6 +906,7 @@ void retro_deinit(void)
    free_output_audio_buffer();
    if (retro_load_ok)
       retro_finish();
+   free_video_buffer();
 }
 
 void retro_reset(void)
@@ -921,7 +949,10 @@ void retro_run(void)
    do_glflush();
 #else
    if (draw_this_frame)
-      video_cb(videoBuffer, fb_width, fb_height, fb_width << LOG_PIXEL_BYTES);
+   {
+      video_pixel_t *fb = ensure_video_buffer(fb_width, fb_height);
+      video_cb(fb, fb_width, fb_height, fb_width << LOG_PIXEL_BYTES);
+   }
    else
       video_cb(NULL, fb_width, fb_height, fb_width << LOG_PIXEL_BYTES);
 #endif
@@ -1139,7 +1170,7 @@ void retro_set_controller_port_device(unsigned in_port, unsigned device) {}
 
 void *retro_get_fb_ptr(void)
 {
-   return videoBuffer;
+   return ensure_video_buffer(fb_width, fb_height);
 }
 
 void retro_frame_draw_enable(bool enable)

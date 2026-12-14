@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from build_graph import archive, make_values, partition
+from dasm_stubs import build_disassembler_stub, collect_defined_symbols
 
 EXPORTS = ["retrom_mame_abi", "retrom_mame_build_id", "retrom_mame_fps", "retrom_mame_sample_rate", "retrom_mame_axis", "retrom_mame_attach", "retrom_mame_driver_count", "retrom_mame_driver_name", "retrom_mame_start", "retrom_mame_step",
            "retrom_mame_listxml",
@@ -20,7 +21,7 @@ def fingerprint(root, families):
     digest.update(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root))
     digest.update(subprocess.check_output(["git", "diff", "HEAD", "--", "src", "scripts/genie.lua", "scripts/src"], cwd=root))
     # Browser tests, documentation and packaging do not change the native ABI.
-    for name in ("bridge.cpp", "family.h", "families.json", "build.py", "build_graph.py", "link.py", "wasm_metadata.py"):
+    for name in ("bridge.cpp", "family.h", "families.json", "build.py", "build_graph.py", "dasm_stubs.py", "link.py", "wasm_metadata.py"):
         path = root / "scripts/retrom" / name
         digest.update(name.encode() + b"\0" + path.read_bytes())
     digest.update(json.dumps({name: family["sources"] for name, family in sorted(families.items())}, sort_keys=True).encode())
@@ -78,12 +79,11 @@ def link_all(root, build, output, project, projects, families, env):
            "-I" + str(root / "scripts/retrom"), '-DRETROM_POC_BUILD_ID="' + build_id + '"']
     bridge = build / "bridge.o"
     static_bridge = build / "bridge-static.o"
-    run([*cpp, "-c", root / "scripts/retrom/bridge.cpp", "-o", bridge])
-    run([*cpp, "-DRETROM_POC_STATIC", "-c", root / "scripts/retrom/bridge.cpp", "-o", static_bridge])
-    common, specific = partition(project, projects, env)
+    run([*cpp, "-O2", "-c", root / "scripts/retrom/bridge.cpp", "-o", bridge])
+    run([*cpp, "-O2", "-DRETROM_POC_STATIC", "-c", root / "scripts/retrom/bridge.cpp", "-o", static_bridge])
     # GENie's header selector misses a few transitive device dependencies in
-    # the broad legacy Arcade source set. Keep their implementations in the
-    # shared runtime so every family that imports one resolves the same symbol.
+    # the broad legacy Arcade source set. Compile them into the partitionable
+    # device pool so symbol reachability places each one cleanly.
     supplemental_sources = [
         "src/devices/machine/40105.cpp", "src/devices/machine/6525tpi.cpp",
         "src/devices/machine/ds1302.cpp", "src/devices/machine/ds75160a.cpp",
@@ -97,11 +97,19 @@ def link_all(root, build, output, project, projects, families, env):
     supplemental = []
     for source in (supplemental_sources if env.get("RETROM_MAME_ARCADE_PILOT") != "1" else []):
         obj = build / ("supplemental-" + source.replace("/", "-").replace(".cpp", ".o"))
-        run([*cpp, "-c", root / source, "-o", obj])
+        extra = ["-O2"] if source.startswith(("src/devices/cpu/", "src/devices/sound/", "src/devices/video/")) else []
+        run([*cpp, *extra, "-c", root / source, "-o", obj])
         supplemental.append(obj)
-    common_archives = archive(build / "common-devices.a", [*common, *supplemental], env)
-    common_archives += [p for p in main["LIBDEPS"] if p.name not in
-                        ("libmame_poc_all.a", "liboptional.a", "libformats.a", "libdasm.a")]
+    base_archives = [p for p in main["LIBDEPS"] if p.name not in
+                     ("libmame_poc_all.a", "liboptional.a", "libformats.a", "libdasm.a",
+                      "liblua.a", "liblualibs.a", "liblinenoise.a", "libsqlite3.a")]
+    common, specific = partition(project, projects, env,
+                                 core_inputs=[bridge, *objects, *base_archives],
+                                 supplemental=supplemental)
+    common_archives = archive(build / "common-devices.a", common, env) + base_archives
+    common_defined = collect_defined_symbols([bridge, *objects, *common_archives])
+    common_dasm_stub = build_disassembler_stub(build / "common-dasm-stubs.o", [bridge, *objects, *common_archives], env)
+    common_stub_inputs = [common_dasm_stub] if common_dasm_stub else []
     driver_objects = make_values(project, "mame_poc_all", env)["OBJECTS"]
     linker = [Path(env["EMSCRIPTEN"]) / "em++", "-O2", "-fwasm-exceptions"]
     family_inputs = {}
@@ -133,10 +141,13 @@ def link_all(root, build, output, project, projects, families, env):
             raise RuntimeError("No driver objects selected: " + name)
         archives = archive(build / (name + "-devices.a"), specific[name], env)
         archives += archive(build / (name + "-drivers.a"), chosen, env)
-        family_inputs[name] = [entry, *archives]
+        side_stub = build_disassembler_stub(build / (name + "-dasm-stubs.o"), [entry, *archives], env,
+                                            known_defined=common_defined)
+        side_inputs = [entry, *archives, *([side_stub] if side_stub else [])]
+        family_inputs[name] = side_inputs
         module = output / ("mame-" + name + ".wasm")
         run([*linker, "-sSIDE_MODULE=2", '-sEXPORTED_FUNCTIONS=["_retrom_mame_family_v1"]',
-             entry, *archives, "-o", module])
+             *side_inputs, "-o", module])
         module_paths[name] = module
         family["drivers"] = drivers
     # Keep exactly the shared definitions referenced by any side module. Do not
@@ -147,14 +158,14 @@ def link_all(root, build, output, project, projects, families, env):
     retain = build / "retain.rsp"
     retain.write_text("\n".join("-Wl,--export-if-defined=" + symbol for symbol in required) + "\n")
     flags = ["--no-entry", "-sMODULARIZE=1", "-sEXPORT_ES6=1", "-sEXPORT_NAME=createMame", "-sENVIRONMENT=web,node,worker",
-             "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=67108864", "-sSTACK_SIZE=5242880",
-             "-sFORCE_FILESYSTEM=1", "-sASSERTIONS=1", "-sEXPORTED_FUNCTIONS=" + json.dumps(["_" + x for x in EXPORTS]),
+             "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=25165824", "-sSTACK_SIZE=5242880",
+             "-sFORCE_FILESYSTEM=1", "-sASSERTIONS=0", "-sEXPORTED_FUNCTIONS=" + json.dumps(["_" + x for x in EXPORTS]),
              '-sEXPORTED_RUNTIME_METHODS=["FS","ccall","UTF8ToString"]']
     run([*linker, *flags, "-sMAIN_MODULE=2", "-sEXPORTED_RUNTIME_METHODS=[FS,ccall,UTF8ToString,loadDynamicLibrary]",
-         "@" + str(retain), bridge, *objects, *common_archives, "-o", output / "mame-common.mjs"])
+         "@" + str(retain), bridge, *objects, *common_archives, *common_stub_inputs, "-o", output / "mame-common.mjs"])
     if env.get("RETROM_MAME_STATIC_COMPARISON") == "1":
         for name, inputs in family_inputs.items():
-            run([*linker, *flags, static_bridge, *objects, *inputs, *common_archives,
+            run([*linker, *flags, static_bridge, *objects, *inputs, *common_archives, *common_stub_inputs,
                  "-o", output / ("mame-static-" + name + ".mjs")])
     from package import package
     package(root, output, families, build_id, common, specific, env["RETROM_MAME_COMPRESSION_NODE"])

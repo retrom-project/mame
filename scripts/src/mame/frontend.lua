@@ -54,16 +54,24 @@ end
 files {
 	MAME_DIR .. "src/frontend/mame/audit.cpp",
 	MAME_DIR .. "src/frontend/mame/audit.h",
-	MAME_DIR .. "src/frontend/mame/cheat.cpp",
-	MAME_DIR .. "src/frontend/mame/cheat.h",
 	MAME_DIR .. "src/frontend/mame/clifront.cpp",
 	MAME_DIR .. "src/frontend/mame/clifront.h",
 	MAME_DIR .. "src/frontend/mame/infoxml.cpp",
 	MAME_DIR .. "src/frontend/mame/infoxml.h",
-	MAME_DIR .. "src/frontend/mame/iptseqpoll.cpp",
-	MAME_DIR .. "src/frontend/mame/iptseqpoll.h",
 	MAME_DIR .. "src/frontend/mame/language.cpp",
 	MAME_DIR .. "src/frontend/mame/language.h",
+	MAME_DIR .. "src/frontend/mame/mame.cpp",
+	MAME_DIR .. "src/frontend/mame/mame.h",
+	MAME_DIR .. "src/frontend/mame/mameopts.cpp",
+	MAME_DIR .. "src/frontend/mame/mameopts.h",
+}
+
+if os.getenv("RETROM_DYLINK_POC") ~= "1" then
+files {
+	MAME_DIR .. "src/frontend/mame/cheat.cpp",
+	MAME_DIR .. "src/frontend/mame/cheat.h",
+	MAME_DIR .. "src/frontend/mame/iptseqpoll.cpp",
+	MAME_DIR .. "src/frontend/mame/iptseqpoll.h",
 	MAME_DIR .. "src/frontend/mame/luaengine.cpp",
 	MAME_DIR .. "src/frontend/mame/luaengine.h",
 	MAME_DIR .. "src/frontend/mame/luaengine.ipp",
@@ -71,10 +79,6 @@ files {
 	MAME_DIR .. "src/frontend/mame/luaengine_input.cpp",
 	MAME_DIR .. "src/frontend/mame/luaengine_mem.cpp",
 	MAME_DIR .. "src/frontend/mame/luaengine_render.cpp",
-	MAME_DIR .. "src/frontend/mame/mame.cpp",
-	MAME_DIR .. "src/frontend/mame/mame.h",
-	MAME_DIR .. "src/frontend/mame/mameopts.cpp",
-	MAME_DIR .. "src/frontend/mame/mameopts.h",
 	MAME_DIR .. "src/frontend/mame/media_ident.cpp",
 	MAME_DIR .. "src/frontend/mame/media_ident.h",
 	MAME_DIR .. "src/frontend/mame/pluginopts.cpp",
@@ -204,8 +208,6 @@ files {
 	MAME_DIR .. "src/frontend/mame/ui/widgets.h",
 }
 
-pchsource(MAME_DIR .. "src/frontend/mame/audit.cpp")
-
 dependency {
 	{ MAME_DIR .. "src/frontend/mame/ui/about.cpp", GEN_DIR .. "emu/copying.ipp" },
 }
@@ -213,3 +215,6 @@ dependency {
 custombuildtask {
 	{ MAME_DIR .. "COPYING", GEN_DIR .. "emu/copying.ipp", { MAME_DIR .. "scripts/build/file2lines.py" }, { "@echo Converting COPYING...", PYTHON .. " $(1) $(<) $(@) copying_text" } },
 }
+end
+
+pchsource(MAME_DIR .. "src/frontend/mame/audit.cpp")

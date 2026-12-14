@@ -59,7 +59,6 @@ files {
 	MAME_DIR .. "src/emu/config.h",
 	MAME_DIR .. "src/emu/crsshair.cpp",
 	MAME_DIR .. "src/emu/crsshair.h",
-	MAME_DIR .. "src/emu/debugger.cpp",
 	MAME_DIR .. "src/emu/debugger.h",
 	MAME_DIR .. "src/emu/devdelegate.cpp",
 	MAME_DIR .. "src/emu/devdelegate.h",
@@ -156,7 +155,6 @@ files {
 	MAME_DIR .. "src/emu/fileio.cpp",
 	MAME_DIR .. "src/emu/fileio.h",
 	MAME_DIR .. "src/emu/http.h",
-	MAME_DIR .. "src/emu/http.cpp",
 	MAME_DIR .. "src/emu/image.cpp",
 	MAME_DIR .. "src/emu/image.h",
 	MAME_DIR .. "src/emu/input.cpp",
@@ -229,40 +227,6 @@ files {
 	MAME_DIR .. "src/emu/rendersw.hxx",
 	MAME_DIR .. "src/emu/ui/uimain.h",
 	MAME_DIR .. "src/emu/ui/cmddata.h",   -- TODO: remove
-	MAME_DIR .. "src/emu/debug/debugbuf.cpp",
-	MAME_DIR .. "src/emu/debug/debugbuf.h",
-	MAME_DIR .. "src/emu/debug/debugcmd.cpp",
-	MAME_DIR .. "src/emu/debug/debugcmd.h",
-	MAME_DIR .. "src/emu/debug/debugcon.cpp",
-	MAME_DIR .. "src/emu/debug/debugcon.h",
-	MAME_DIR .. "src/emu/debug/debugcpu.cpp",
-	MAME_DIR .. "src/emu/debug/debugcpu.h",
-	MAME_DIR .. "src/emu/debug/debughlp.cpp",
-	MAME_DIR .. "src/emu/debug/debughlp.h",
-	MAME_DIR .. "src/emu/debug/debugvw.cpp",
-	MAME_DIR .. "src/emu/debug/debugvw.h",
-	MAME_DIR .. "src/emu/debug/dvbpoints.cpp",
-	MAME_DIR .. "src/emu/debug/dvbpoints.h",
-	MAME_DIR .. "src/emu/debug/dvdisasm.cpp",
-	MAME_DIR .. "src/emu/debug/dvdisasm.h",
-	MAME_DIR .. "src/emu/debug/dvepoints.cpp",
-	MAME_DIR .. "src/emu/debug/dvepoints.h",
-	MAME_DIR .. "src/emu/debug/dvmemory.cpp",
-	MAME_DIR .. "src/emu/debug/dvmemory.h",
-	MAME_DIR .. "src/emu/debug/dvrpoints.cpp",
-	MAME_DIR .. "src/emu/debug/dvrpoints.h",
-	MAME_DIR .. "src/emu/debug/dvstate.cpp",
-	MAME_DIR .. "src/emu/debug/dvstate.h",
-	MAME_DIR .. "src/emu/debug/dvtext.cpp",
-	MAME_DIR .. "src/emu/debug/dvtext.h",
-	MAME_DIR .. "src/emu/debug/dvwpoints.cpp",
-	MAME_DIR .. "src/emu/debug/dvwpoints.h",
-	MAME_DIR .. "src/emu/debug/express.cpp",
-	MAME_DIR .. "src/emu/debug/express.h",
-	MAME_DIR .. "src/emu/debug/points.cpp",
-	MAME_DIR .. "src/emu/debug/points.h",
-	MAME_DIR .. "src/emu/debug/textbuf.cpp",
-	MAME_DIR .. "src/emu/debug/textbuf.h",
 	MAME_DIR .. "src/emu/drivers/empty.cpp",
 	MAME_DIR .. "src/emu/layout/generic.h",
 	MAME_DIR .. "src/emu/video/generic.cpp",
@@ -283,10 +247,58 @@ files {
 	MAME_DIR .. "src/emu/audio_effects/eq.cpp",
 }
 
+if os.getenv("RETROM_DYLINK_POC") == "1" then
+	files {
+		MAME_DIR .. "src/emu/http_stub.cpp",
+		MAME_DIR .. "src/emu/debug/debug_stub.cpp",
+	}
+else
+	files {
+		MAME_DIR .. "src/emu/debugger.cpp",
+		MAME_DIR .. "src/emu/http.cpp",
+		MAME_DIR .. "src/emu/debug/debugbuf.cpp",
+		MAME_DIR .. "src/emu/debug/debugbuf.h",
+		MAME_DIR .. "src/emu/debug/debugcmd.cpp",
+		MAME_DIR .. "src/emu/debug/debugcmd.h",
+		MAME_DIR .. "src/emu/debug/debugcon.cpp",
+		MAME_DIR .. "src/emu/debug/debugcon.h",
+		MAME_DIR .. "src/emu/debug/debugcpu.cpp",
+		MAME_DIR .. "src/emu/debug/debugcpu.h",
+		MAME_DIR .. "src/emu/debug/debughlp.cpp",
+		MAME_DIR .. "src/emu/debug/debughlp.h",
+		MAME_DIR .. "src/emu/debug/debugvw.cpp",
+		MAME_DIR .. "src/emu/debug/debugvw.h",
+		MAME_DIR .. "src/emu/debug/dvbpoints.cpp",
+		MAME_DIR .. "src/emu/debug/dvbpoints.h",
+		MAME_DIR .. "src/emu/debug/dvdisasm.cpp",
+		MAME_DIR .. "src/emu/debug/dvdisasm.h",
+		MAME_DIR .. "src/emu/debug/dvepoints.cpp",
+		MAME_DIR .. "src/emu/debug/dvepoints.h",
+		MAME_DIR .. "src/emu/debug/dvmemory.cpp",
+		MAME_DIR .. "src/emu/debug/dvmemory.h",
+		MAME_DIR .. "src/emu/debug/dvrpoints.cpp",
+		MAME_DIR .. "src/emu/debug/dvrpoints.h",
+		MAME_DIR .. "src/emu/debug/dvstate.cpp",
+		MAME_DIR .. "src/emu/debug/dvstate.h",
+		MAME_DIR .. "src/emu/debug/dvtext.cpp",
+		MAME_DIR .. "src/emu/debug/dvtext.h",
+		MAME_DIR .. "src/emu/debug/dvwpoints.cpp",
+		MAME_DIR .. "src/emu/debug/dvwpoints.h",
+		MAME_DIR .. "src/emu/debug/express.cpp",
+		MAME_DIR .. "src/emu/debug/express.h",
+		MAME_DIR .. "src/emu/debug/points.cpp",
+		MAME_DIR .. "src/emu/debug/points.h",
+		MAME_DIR .. "src/emu/debug/textbuf.cpp",
+		MAME_DIR .. "src/emu/debug/textbuf.h",
+	}
+end
+
 pchsource(MAME_DIR .. "src/emu/main.cpp")
 -- 2 files do not include emu.h
 nopch(MAME_DIR .. "src/emu/attotime.cpp")
-nopch(MAME_DIR .. "src/emu/debug/textbuf.cpp")
+if os.getenv("RETROM_DYLINK_POC") ~= "1" then
+	nopch(MAME_DIR .. "src/emu/debug/textbuf.cpp")
+end
 
 dependency {
 	--------------------------------------------------
@@ -327,6 +339,29 @@ custombuildtask {
 	layoutbuildtask("emu/layout", "triphsxs"),
 	layoutbuildtask("emu/layout", "quadhsxs"),
 }
+
+if os.getenv("RETROM_DYLINK_POC") == "1" then
+	configuration { "asmjs" }
+		makesettings {
+			"$(OBJDIR)/src/emu/schedule.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/diexec.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/sound.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/resampler.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/screen.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/video.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/render.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/tilemap.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/attotime.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hem.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hep.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_het.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hedp.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_aspace.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/devcb.o: ALL_CXXFLAGS += -O2",
+		}
+	configuration { }
+end
 end
 
 project ("precompile")

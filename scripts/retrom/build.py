@@ -40,7 +40,7 @@ def generate(name, sources, env):
              "PTR64=0", "NOASM=1", "NOWERROR=1", "NO_OPENGL=1", "USE_QTDEBUG=0",
              "NO_USE_MIDI=1", "NO_USE_PORTAUDIO=1",
              "NO_USE_BGFX=1", "DONT_USE_NETWORK=1",
-             "PRECOMPILE=0", "OPTIMIZE=2", "SYMBOLS=0", "REGENIE=1"]
+             "PRECOMPILE=0", "OPTIMIZE=s", "SYMBOLS=0", "REGENIE=1"]
     run(["make", "-j12", *flags, "generate", str(project.relative_to(ROOT) / "Makefile")], env=env)
     return project
 
@@ -78,8 +78,10 @@ def main():
                 for name, family in families.items()}
     union = sorted({source for family in families.values() for source in family["sources"]})
     project = generate("poc_all", union, env)
-    # The final link is owned by link.py; upstream's executable link stays unused.
-    libraries = sorted(path.stem for path in project.glob("*.make") if path.stem != "poc_all")
+    # The final link is owned by link.py; upstream's executable link and unused
+    # headless-stripped libraries stay unbuilt.
+    skip_libraries = {"poc_all", "dasm", "lua", "lualibs", "linenoise", "sqlite3"}
+    libraries = sorted(path.stem for path in project.glob("*.make") if path.stem not in skip_libraries)
     run(["make", "-C", project, "config=libretro", "-j" + os.environ.get("RETROM_BUILD_JOBS", "12"),
          *libraries], env=env)
     from link import link_all

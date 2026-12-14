@@ -526,6 +526,7 @@ void Input_Binding(running_machine &machine)
       button_mapping[4] = RETROPAD_A;
       button_mapping[5] = RETROPAD_R;
    }
+#ifndef RETROM_DYLINK_POC
    else if (
               core_filename_extract_base(machine.system().type.source(), true) == "neogeo" ||
               core_filename_extract_base(machine.system().type.source(), true) == "neopcb"
@@ -547,6 +548,7 @@ void Input_Binding(running_machine &machine)
       button_mapping[4] = RETROPAD_L;
       button_mapping[5] = RETROPAD_R;
    }
+#endif
    else if (
               !core_stricmp(machine.system().name, "darkedge") ||
               !core_stricmp(machine.system().parent, "darkedge")

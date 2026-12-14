@@ -33,18 +33,27 @@ and the small pilot build unchanged. Regression coverage checks the 34 missing
 Current machine names from runtime issue #130 against the actual build selection.
 
 The build compiles one union object graph with Emscripten 3.1.74, PIC, native
-WASM exceptions and `-O2`. A common `MAIN_MODULE=2` owns the libretro frontend,
-MAME framework and shared devices. Each `SIDE_MODULE=2` owns its driver objects,
-private devices and a versioned driver descriptor. MAME's generated device,
-format and disassembler selections determine ownership; shared objects are
-removed from the common set when their dependencies require private objects.
-The resulting partition is included in `object-partition.json`.
+WASM exceptions, `-Os` for cold MAME objects, and `-O2` for hot CPU and sound
+execution cores (`src/devices/cpu/` and `src/devices/sound/`). Under
+`RETROM_DYLINK_POC=1`, unused headless subsystems (Lua/`sol2`, SQLite3, internal
+OSD UI menus/cheats, HTTP/Asio server, interactive debugger, and `libdasm.a`
+disassemblers via hidden module-local WASM stubs) are stripped while preserving
+headless CLI boot, `info_xml_creator` (`retrom_mame_listxml`), and all machine
+drivers. A common `MAIN_MODULE=2` owns the libretro frontend, MAME framework and
+heavily shared devices (symbol-reachable by at least 6 families in full builds,
+excluding `formats`). Each `SIDE_MODULE=2` owns its driver objects, private
+devices/formats and a versioned driver descriptor. `build_graph.py` computes
+exact strong-first symbol reachability from each family's driver objects, prunes
+unreachable objects, and removes shared objects from the common set when their
+dependencies require private objects. The resulting partition is included in
+`object-partition.json`.
 
 The common module retains the symbols actually imported by the linked side
 modules. Set `RETROM_MAME_STATIC_COMPARISON=1` when repeating the original
 static-versus-dynamic PoC; the full Arcade build skips those extra comparison
-links. Neither mode uses LTO. Both include assertions and the same small test
-host, so measurements describe this experiment rather than an optimized release.
+links. Neither mode uses LTO. The build links with `-sASSERTIONS=0`, dynamic
+heap-allocated libretro framebuffer storage, and a lowered `-sINITIAL_MEMORY`
+with `-sALLOW_MEMORY_GROWTH=1`.
 
 A fresh Emscripten Module, memory and driver registry are created for each
 launch. Only downloaded immutable bytes are reused across launches. A Module
