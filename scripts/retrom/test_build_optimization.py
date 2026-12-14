@@ -19,9 +19,21 @@ class BuildOptimizationTests(unittest.TestCase):
         self.assertIn('"OPTIMIZE=s"', build_py)
         self.assertNotIn('"OPTIMIZE=2"', build_py)
         devices_lua = (ROOT / "scripts/src/devices.lua").read_text()
-        for prefix in ("src/devices/cpu/", "src/devices/sound/"):
+        for prefix in ("src/devices/cpu/", "src/devices/sound/", "src/devices/video/"):
             self.assertIn(f"$(OBJDIR)/{prefix}%%.o: ALL_CFLAGS += -O2", devices_lua)
             self.assertIn(f"$(OBJDIR)/{prefix}%%.o: ALL_CXXFLAGS += -O2", devices_lua)
+        self.assertIn("$(OBJDIR)/src/devices/machine/intelfsh.o: ALL_CXXFLAGS += -O2", devices_lua)
+        for prefix in ("src/devices/cpu/psx/", "src/devices/cpu/tms57002/", "src/devices/cpu/mn10200/"):
+            self.assertIn(f"$(OBJDIR)/{prefix}%%.o: ALL_CXXFLAGS += -O3", devices_lua)
+        emu_lua = (ROOT / "scripts/src/emu.lua").read_text()
+        for obj in ("schedule", "diexec", "sound", "resampler", "screen", "video", "render",
+                    "tilemap", "attotime", "emumem", "emumem_hem", "emumem_hep", "emumem_het",
+                    "emumem_hedp", "emumem_aspace", "devcb"):
+            self.assertIn(f"$(OBJDIR)/src/emu/{obj}.o: ALL_CXXFLAGS += -O2", emu_lua)
+        retro_lua = (ROOT / "scripts/src/osd/retro.lua").read_text()
+        self.assertIn("$(OBJDIR)/src/osd/modules/render/drawretro.o: ALL_CXXFLAGS += -O2", retro_lua)
+        main_lua = (ROOT / "scripts/src/main.lua").read_text()
+        self.assertIn("$(OBJDIR)/src/osd/libretro/libretro-internal/libretro.o: ALL_CXXFLAGS += -O2", main_lua)
 
     def test_link_disables_assertions_and_lowers_initial_memory(self):
         link_py = (ROOT / "scripts/retrom/link.py").read_text()

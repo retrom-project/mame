@@ -339,6 +339,29 @@ custombuildtask {
 	layoutbuildtask("emu/layout", "triphsxs"),
 	layoutbuildtask("emu/layout", "quadhsxs"),
 }
+
+if os.getenv("RETROM_DYLINK_POC") == "1" then
+	configuration { "asmjs" }
+		makesettings {
+			"$(OBJDIR)/src/emu/schedule.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/diexec.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/sound.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/resampler.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/screen.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/video.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/render.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/tilemap.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/attotime.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hem.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hep.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_het.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_hedp.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/emumem_aspace.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/emu/devcb.o: ALL_CXXFLAGS += -O2",
+		}
+	configuration { }
+end
 end
 
 project ("precompile")

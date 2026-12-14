@@ -116,6 +116,14 @@ project ("osd_" .. _OPTIONS["osd"])
 		MAME_DIR .. "src/osd/modules/sound/retro_sound.cpp",
 	}
 
+if os.getenv("RETROM_DYLINK_POC") == "1" then
+	configuration { "asmjs" }
+		makesettings {
+			"$(OBJDIR)/src/osd/modules/render/drawretro.o: ALL_CXXFLAGS += -O2",
+		}
+	configuration { }
+end
+
 
 project ("ocore_" .. _OPTIONS["osd"])
 	targetsubdir(_OPTIONS["target"] .."_" .. _OPTIONS["subtarget"])

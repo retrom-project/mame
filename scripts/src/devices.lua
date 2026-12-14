@@ -67,6 +67,12 @@ if os.getenv("RETROM_DYLINK_POC") == "1" then
 			"$(OBJDIR)/src/devices/cpu/%%.o: ALL_CXXFLAGS += -O2",
 			"$(OBJDIR)/src/devices/sound/%%.o: ALL_CFLAGS += -O2",
 			"$(OBJDIR)/src/devices/sound/%%.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/devices/video/%%.o: ALL_CFLAGS += -O2",
+			"$(OBJDIR)/src/devices/video/%%.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/devices/machine/intelfsh.o: ALL_CXXFLAGS += -O2",
+			"$(OBJDIR)/src/devices/cpu/psx/%%.o: ALL_CXXFLAGS += -O3",
+			"$(OBJDIR)/src/devices/cpu/tms57002/%%.o: ALL_CXXFLAGS += -O3",
+			"$(OBJDIR)/src/devices/cpu/mn10200/%%.o: ALL_CXXFLAGS += -O3",
 		}
 	configuration { }
 end

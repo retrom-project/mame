@@ -79,8 +79,8 @@ def link_all(root, build, output, project, projects, families, env):
            "-I" + str(root / "scripts/retrom"), '-DRETROM_POC_BUILD_ID="' + build_id + '"']
     bridge = build / "bridge.o"
     static_bridge = build / "bridge-static.o"
-    run([*cpp, "-c", root / "scripts/retrom/bridge.cpp", "-o", bridge])
-    run([*cpp, "-DRETROM_POC_STATIC", "-c", root / "scripts/retrom/bridge.cpp", "-o", static_bridge])
+    run([*cpp, "-O2", "-c", root / "scripts/retrom/bridge.cpp", "-o", bridge])
+    run([*cpp, "-O2", "-DRETROM_POC_STATIC", "-c", root / "scripts/retrom/bridge.cpp", "-o", static_bridge])
     # GENie's header selector misses a few transitive device dependencies in
     # the broad legacy Arcade source set. Compile them into the partitionable
     # device pool so symbol reachability places each one cleanly.
@@ -97,7 +97,7 @@ def link_all(root, build, output, project, projects, families, env):
     supplemental = []
     for source in (supplemental_sources if env.get("RETROM_MAME_ARCADE_PILOT") != "1" else []):
         obj = build / ("supplemental-" + source.replace("/", "-").replace(".cpp", ".o"))
-        extra = ["-O2"] if source.startswith(("src/devices/cpu/", "src/devices/sound/")) else []
+        extra = ["-O2"] if source.startswith(("src/devices/cpu/", "src/devices/sound/", "src/devices/video/")) else []
         run([*cpp, *extra, "-c", root / source, "-o", obj])
         supplemental.append(obj)
     base_archives = [p for p in main["LIBDEPS"] if p.name not in

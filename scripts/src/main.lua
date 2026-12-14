@@ -415,6 +415,13 @@ end
 			MAME_DIR .. "src/osd/libretro/retromain.cpp",
 			MAME_DIR .. "src/osd/libretro/libretro-internal/libretro.cpp",
 		}
+		if os.getenv("RETROM_DYLINK_POC") == "1" then
+			configuration { "asmjs" }
+				makesettings {
+					"$(OBJDIR)/src/osd/libretro/libretro-internal/libretro.o: ALL_CXXFLAGS += -O2",
+				}
+			configuration { }
+		end
 	end
 -- RETRO HACK
 if (STANDALONE==true) then
